@@ -1,0 +1,6 @@
+{
+  "name": "Mise — Culinary Planner & Voice Kitchen",
+  "description": "Save favorite recipes, generate weekly meal plans and smart grocery lists, cook with hands-free voice control and step-by-step audio guidance, and create dishes from your pantry.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

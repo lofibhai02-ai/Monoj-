@@ -1,0 +1,332 @@
+{
+  "entities": {
+    "Recipe": {
+      "title": "Recipe",
+      "description": "A saved culinary recipe owned by a user, with bounded ingredients and step-by-step audio-ready instructions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recipe owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Name of the recipe.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Short culinary summary of the dish.",
+          "maxLength": 600
+        },
+        "category": {
+          "type": "string",
+          "description": "Meal category.",
+          "enum": ["Breakfast", "Lunch", "Dinner", "Dessert", "Snack", "Side"]
+        },
+        "cuisine": {
+          "type": "string",
+          "description": "Culinary style or origin.",
+          "maxLength": 60
+        },
+        "prepTimeMinutes": {
+          "type": "integer",
+          "description": "Prep duration in minutes."
+        },
+        "cookTimeMinutes": {
+          "type": "integer",
+          "description": "Cooking duration in minutes."
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Number of servings."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Local generated asset path or empty string.",
+          "maxLength": 300
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the recipe is starred as a favorite."
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Bounded list of up to 40 structured ingredient objects."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Bounded list of up to 30 structured preparation steps."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "description",
+        "category",
+        "cuisine",
+        "prepTimeMinutes",
+        "cookTimeMinutes",
+        "servings",
+        "imageUrl",
+        "isFavorite",
+        "ingredients",
+        "steps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MealPlanItem": {
+      "title": "MealPlanItem",
+      "description": "A single scheduled meal slot in a user's weekly meal plan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "weekStart": {
+          "type": "string",
+          "description": "ISO Monday date (YYYY-MM-DD) for the planned week.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "description": "Day of week.",
+          "enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        },
+        "mealType": {
+          "type": "string",
+          "description": "Meal slot.",
+          "enum": ["Breakfast", "Lunch", "Dinner", "Snack"]
+        },
+        "recipeId": {
+          "type": "string",
+          "description": "Optional reference ID to a saved recipe.",
+          "maxLength": 128
+        },
+        "recipeTitle": {
+          "type": "string",
+          "description": "Title of the planned dish.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Planned serving count."
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Bounded list of up to 40 ingredients needed for this planned meal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "weekStart",
+        "dayOfWeek",
+        "mealType",
+        "recipeId",
+        "recipeTitle",
+        "servings",
+        "ingredients",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GroceryItem": {
+      "title": "GroceryItem",
+      "description": "An item on the user's grocery list, added via AI plan aggregation, voice control, or manually.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Ingredient or grocery item name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "string",
+          "description": "Quantity string.",
+          "maxLength": 40
+        },
+        "unit": {
+          "type": "string",
+          "description": "Measurement unit.",
+          "maxLength": 40
+        },
+        "aisle": {
+          "type": "string",
+          "description": "Store section for grouping.",
+          "enum": [
+            "Produce",
+            "Meat & Seafood",
+            "Dairy & Eggs",
+            "Pantry & Dry Goods",
+            "Spices & Oils",
+            "Bakery",
+            "Frozen",
+            "Other"
+          ]
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Whether the item has been picked up."
+        },
+        "source": {
+          "type": "string",
+          "description": "Origin of the grocery item.",
+          "enum": ["meal-plan", "voice", "manual", "recipe"]
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional context note.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "amount",
+        "unit",
+        "aisle",
+        "checked",
+        "source",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PantryItem": {
+      "title": "PantryItem",
+      "description": "An ingredient currently stocked in the user's home pantry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Pantry ingredient name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quantity": {
+          "type": "string",
+          "description": "Approximate amount available.",
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "description": "Pantry storage section.",
+          "enum": [
+            "Produce",
+            "Proteins",
+            "Dairy",
+            "Grains & Pasta",
+            "Spices & Condiments",
+            "Canned & Jarred",
+            "Other"
+          ]
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Whether the ingredient is currently available to cook with."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "quantity",
+        "category",
+        "inStock",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/recipes/{recipeId}": {
+      "schema": {
+        "$ref": "#/entities/Recipe"
+      },
+      "description": "User-owned saved and favorite recipes."
+    },
+    "/mealPlanItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/MealPlanItem"
+      },
+      "description": "Scheduled meal plan slots per week and day."
+    },
+    "/groceryItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/GroceryItem"
+      },
+      "description": "Smart grocery list items created from meal plans, recipes, or hands-free voice input."
+    },
+    "/pantryItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/PantryItem"
+      },
+      "description": "Current pantry inventory used for pantry-based AI recipe generation."
+    }
+  }
+}

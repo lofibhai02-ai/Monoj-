@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Primitives & Hardened Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerResource() {
+      return isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidRecipe(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'description', 'category', 'cuisine',
+        'prepTimeMinutes', 'cookTimeMinutes', 'servings', 'imageUrl',
+        'isFavorite', 'ingredients', 'steps', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'description', 'category', 'cuisine',
+        'prepTimeMinutes', 'cookTimeMinutes', 'servings', 'imageUrl',
+        'isFavorite', 'ingredients', 'steps', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.description is string && data.description.size() <= 600
+      && data.category in ['Breakfast', 'Lunch', 'Dinner', 'Dessert', 'Snack', 'Side']
+      && data.cuisine is string && data.cuisine.size() <= 60
+      && data.prepTimeMinutes is int && data.prepTimeMinutes >= 0 && data.prepTimeMinutes <= 1440
+      && data.cookTimeMinutes is int && data.cookTimeMinutes >= 0 && data.cookTimeMinutes <= 1440
+      && data.servings is int && data.servings >= 1 && data.servings <= 50
+      && data.imageUrl is string && data.imageUrl.size() <= 300
+      && data.isFavorite is bool
+      && data.ingredients is list && data.ingredients.size() >= 1 && data.ingredients.size() <= 40
+      && data.ingredients[0] is map
+      && data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 30
+      && data.steps[0] is map
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMealPlanItem(data) {
+      return data.keys().hasAll([
+        'ownerId', 'weekStart', 'dayOfWeek', 'mealType', 'recipeId',
+        'recipeTitle', 'servings', 'ingredients', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'weekStart', 'dayOfWeek', 'mealType', 'recipeId',
+        'recipeTitle', 'servings', 'ingredients', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.weekStart is string && data.weekStart.size() == 10 && data.weekStart.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.dayOfWeek in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+      && data.mealType in ['Breakfast', 'Lunch', 'Dinner', 'Snack']
+      && data.recipeId is string && data.recipeId.size() <= 128
+      && data.recipeTitle is string && data.recipeTitle.size() >= 1 && data.recipeTitle.size() <= 120
+      && data.servings is int && data.servings >= 1 && data.servings <= 50
+      && data.ingredients is list && data.ingredients.size() <= 40
+      && (data.ingredients.size() == 0 || data.ingredients[0] is map)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGroceryItem(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'amount', 'unit', 'aisle', 'checked', 'source', 'note', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'amount', 'unit', 'aisle', 'checked', 'source', 'note', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.amount is string && data.amount.size() <= 40
+      && data.unit is string && data.unit.size() <= 40
+      && data.aisle in [
+        'Produce', 'Meat & Seafood', 'Dairy & Eggs', 'Pantry & Dry Goods',
+        'Spices & Oils', 'Bakery', 'Frozen', 'Other'
+      ]
+      && data.checked is bool
+      && data.source in ['meal-plan', 'voice', 'manual', 'recipe']
+      && data.note is string && data.note.size() <= 200
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPantryItem(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'quantity', 'category', 'inStock', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'quantity', 'category', 'inStock', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId is string
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.quantity is string && data.quantity.size() <= 40
+      && data.category in [
+        'Produce', 'Proteins', 'Dairy', 'Grains & Pasta',
+        'Spices & Condiments', 'Canned & Jarred', 'Other'
+      ]
+      && data.inStock is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collections
+    // -------------------------------------------------------------------------
+    match /recipes/{recipeId} {
+      allow get: if isValidId(recipeId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isVerifiedUser()
+        && isValidId(recipeId)
+        && isValidRecipe(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(recipeId)
+        && isOwnerResource()
+        && isValidRecipe(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'category', 'cuisine',
+            'prepTimeMinutes', 'cookTimeMinutes', 'servings',
+            'imageUrl', 'isFavorite', 'ingredients', 'steps', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(recipeId) && isOwnerResource();
+    }
+
+    match /mealPlanItems/{itemId} {
+      allow get: if isValidId(itemId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidMealPlanItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isOwnerResource()
+        && isValidMealPlanItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'weekStart', 'dayOfWeek', 'mealType', 'recipeId', 'recipeTitle', 'servings', 'ingredients', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isOwnerResource();
+    }
+
+    match /groceryItems/{itemId} {
+      allow get: if isValidId(itemId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidGroceryItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isOwnerResource()
+        && isValidGroceryItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['checked', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'amount', 'unit', 'aisle', 'checked', 'note', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isOwnerResource();
+    }
+
+    match /pantryItems/{itemId} {
+      allow get: if isValidId(itemId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidPantryItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isOwnerResource()
+        && isValidPantryItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['inStock', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'quantity', 'category', 'inStock', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isOwnerResource();
+    }
+  }
+}
